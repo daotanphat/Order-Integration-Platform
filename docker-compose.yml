@@ -1,0 +1,88 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: oms-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: oms_db
+      POSTGRES_USER: oms_app
+      POSTGRES_PASSWORD: oms_app_secret
+    ports:
+      - "5432:5432"
+    volumes:
+      - oms-postgres-data:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U oms_app -d oms_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  redis:
+    image: redis:7-alpine
+    container_name: oms-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes
+    volumes:
+      - oms-redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: oms-rabbitmq
+    restart: unless-stopped
+    hostname: oms-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: oms
+      RABBITMQ_DEFAULT_PASS: oms_secret
+      RABBITMQ_DEFAULT_VHOST: /oms
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - oms-rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # Uncomment after building the application image:
+  # oms-app:
+  #   build:
+  #     context: .
+  #     dockerfile: Dockerfile
+  #   container_name: oms-app
+  #   restart: unless-stopped
+  #   depends_on:
+  #     postgres:
+  #       condition: service_healthy
+  #     redis:
+  #       condition: service_healthy
+  #     rabbitmq:
+  #       condition: service_healthy
+  #   environment:
+  #     SPRING_PROFILES_ACTIVE: local
+  #     OMS_DB_URL: jdbc:postgresql://postgres:5432/oms_db
+  #     OMS_DB_USERNAME: oms_app
+  #     OMS_DB_PASSWORD: oms_app_secret
+  #     OMS_RABBITMQ_HOST: rabbitmq
+  #     OMS_RABBITMQ_USERNAME: oms
+  #     OMS_RABBITMQ_PASSWORD: oms_secret
+  #     OMS_RABBITMQ_VHOST: /oms
+  #     OMS_REDIS_HOST: redis
+  #   ports:
+  #     - "8080:8080"
+
+volumes:
+  oms-postgres-data:
+  oms-redis-data:
+  oms-rabbitmq-data:
