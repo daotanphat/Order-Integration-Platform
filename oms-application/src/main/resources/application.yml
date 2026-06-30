@@ -142,3 +142,7 @@ oms:
     import-retry-5s-ttl-ms: 5000
     import-retry-30s-ttl-ms: 30000
     import-retry-300s-ttl-ms: 300000
+  outbox:
+    poll-interval-ms: 1000
+  import:
+    idempotency-ttl-hours: 72

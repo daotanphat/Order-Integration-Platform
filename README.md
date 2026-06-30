@@ -137,6 +137,40 @@ docker build -t oms-application:local .
 - **No business logic** in Phase 7 — bounded context modules contain package placeholders only
 - **Processing exchange** uses direct routing with shard keys (`shard.0` … `shard.3`) in the skeleton; consistent-hash exchange can be enabled in a later phase
 
+## Order Import API (Phase 8)
+
+Dev partner API key: `dev-api-key-change-me`
+
+```bash
+curl -X POST http://localhost:8080/api/v1/orders/import/batch \
+  -H "Authorization: Bearer dev-api-key-change-me" \
+  -H "Idempotency-Key: batch-001" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "orders": [{
+      "channel": "SHOPEE",
+      "marketplaceAccountId": "01940000-0000-7000-8000-000000000002",
+      "externalOrderId": "ORD-1001",
+      "currency": "SGD",
+      "lines": [{ "skuCode": "SKU-001", "quantity": 1, "unitPrice": "29.9900" }],
+      "buyer": { "name": "Jane Doe", "phone": "+6591234567", "email": "jane@example.com" },
+      "shippingAddress": { "line1": "123 Orchard Rd", "city": "Singapore", "postalCode": "238858", "country": "SG" },
+      "payment": { "method": "MARKETPLACE", "paidAmount": "29.9900" }
+    }]
+  }'
+```
+
+Returns `202 Accepted` with `batchId` / `importId` and `statusUrl`. Messages are written to the transactional outbox and published to RabbitMQ by `OutboxPoller` (no consumer in this phase).
+
+| Endpoint | Method | Scope |
+|----------|--------|-------|
+| `/api/v1/orders/import` | POST | `orders:import` |
+| `/api/v1/orders/import/batch` | POST | `orders:import:batch` |
+| `/api/v1/orders/imports/{importId}` | GET | authenticated |
+| `/api/v1/orders/import/batch/{batchId}` | GET | authenticated |
+
+Required headers for POST: `Authorization`, `Idempotency-Key`, `Content-Type: application/json`
+
 ## Next Phases
 
 1. Shared kernel value types (`OrderId`, `Money`, `Channel`, …)
