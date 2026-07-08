@@ -126,6 +126,9 @@ logging:
 oms:
   rabbitmq:
     ingest-exchange: oms.ingest
+    import-order-accepted-routing-key: import.order.accepted
+    publisher-confirms: true
+    publisher-confirm-timeout-ms: 5000
     ingest-delay-exchange: oms.ingest.delay
     processing-exchange: oms.processing
     events-exchange: oms.events
@@ -142,7 +145,23 @@ oms:
     import-retry-5s-ttl-ms: 5000
     import-retry-30s-ttl-ms: 30000
     import-retry-300s-ttl-ms: 300000
+    consumer:
+      import-accepted:
+        enabled: true
+        concurrency: 4
+        max-concurrency: 8
+        prefetch: 20
+        max-retry-attempts: 4
   outbox:
     poll-interval-ms: 1000
   import:
     idempotency-ttl-hours: 72
+  batch-import:
+    min-job-size: 1000
+    max-job-size: 20000
+    min-chunk-size: 500
+    max-chunk-size: 1000
+    chunk-size: 750
+    failure-mode: CONTINUE_ON_CHUNK_FAILURE
+  import-job-tracking:
+    default-max-retries: 3

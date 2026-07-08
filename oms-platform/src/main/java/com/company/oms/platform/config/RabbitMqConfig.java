@@ -28,10 +28,6 @@ public class RabbitMqConfig {
     public Declarables omsRabbitTopology(RabbitMqProperties properties) {
         List<Declarable> declarables = new ArrayList<>();
 
-        DirectExchange ingestExchange = ExchangeBuilder
-                .directExchange(properties.ingestExchange())
-                .durable(true)
-                .build();
         DirectExchange ingestDelayExchange = ExchangeBuilder
                 .directExchange(properties.ingestDelayExchange())
                 .durable(true)
@@ -49,37 +45,28 @@ public class RabbitMqConfig {
                 .durable(true)
                 .build();
 
-        declarables.add(ingestExchange);
         declarables.add(ingestDelayExchange);
         declarables.add(processingExchange);
         declarables.add(eventsExchange);
         declarables.add(deadLetterExchange);
 
-        Queue importAcceptedQueue = deadLetterQueue(
-                properties.importAcceptedQueue(),
-                properties.deadLetterExchange(),
-                "dlq." + properties.importAcceptedQueue());
-        declarables.add(importAcceptedQueue);
-        declarables.add(BindingBuilder
-                .bind(importAcceptedQueue)
-                .to(ingestExchange)
-                .with("import.order.accepted"));
+        String importRoutingKey = properties.importOrderAcceptedRoutingKey();
 
         Queue importRetry5sQueue = delayRetryQueue(
                 properties.importRetry5sQueue(),
                 properties.importRetry5sTtlMs(),
                 properties.ingestExchange(),
-                "import.order.accepted");
+                importRoutingKey);
         Queue importRetry30sQueue = delayRetryQueue(
                 properties.importRetry30sQueue(),
                 properties.importRetry30sTtlMs(),
                 properties.ingestExchange(),
-                "import.order.accepted");
+                importRoutingKey);
         Queue importRetry300sQueue = delayRetryQueue(
                 properties.importRetry300sQueue(),
                 properties.importRetry300sTtlMs(),
                 properties.ingestExchange(),
-                "import.order.accepted");
+                importRoutingKey);
 
         declarables.add(importRetry5sQueue);
         declarables.add(importRetry30sQueue);
