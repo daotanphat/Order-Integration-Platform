@@ -166,3 +166,16 @@ oms:
     failure-mode: CONTINUE_ON_CHUNK_FAILURE
   import-job-tracking:
     default-max-retries: 3
+  shopee:
+    enabled: ${OMS_SHOPEE_ENABLED:false}
+    partner-id: ${OMS_SHOPEE_PARTNER_ID:}
+    partner-key: ${OMS_SHOPEE_PARTNER_KEY:}
+    shop-id: ${OMS_SHOPEE_SHOP_ID:0}
+    access-token: ${OMS_SHOPEE_ACCESS_TOKEN:}
+    refresh-token: ${OMS_SHOPEE_REFRESH_TOKEN:}
+    base-url: ${OMS_SHOPEE_BASE_URL:https://partner.test-stable.shopeemobile.com}
+    poll-interval-ms: ${OMS_SHOPEE_POLL_INTERVAL_MS:600000}
+    overlap-minutes: ${OMS_SHOPEE_OVERLAP_MINUTES:15}
+    initial-lookback-hours: ${OMS_SHOPEE_INITIAL_LOOKBACK_HOURS:24}
+    api-client-id: ${OMS_SHOPEE_API_CLIENT_ID:01940000-0000-7000-8000-000000000002}
+    default-country: ${OMS_SHOPEE_DEFAULT_COUNTRY:VN}

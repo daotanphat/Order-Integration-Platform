@@ -20,6 +20,7 @@
         <module>oms-inventory</module>
         <module>oms-fulfillment</module>
         <module>oms-integration-marketplace</module>
+        <module>oms-integration-shopee</module>
         <module>oms-integration-downstream</module>
         <module>oms-analytics</module>
         <module>oms-application</module>
@@ -75,6 +76,11 @@
             <dependency>
                 <groupId>com.company.oms</groupId>
                 <artifactId>oms-integration-marketplace</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.company.oms</groupId>
+                <artifactId>oms-integration-shopee</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

@@ -41,6 +41,10 @@
         </dependency>
         <dependency>
             <groupId>com.company.oms</groupId>
+            <artifactId>oms-integration-shopee</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.company.oms</groupId>
             <artifactId>oms-integration-downstream</artifactId>
         </dependency>
         <dependency>
