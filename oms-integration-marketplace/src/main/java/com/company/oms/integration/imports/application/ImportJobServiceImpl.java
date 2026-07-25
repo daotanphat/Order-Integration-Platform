@@ -45,4 +45,39 @@ public class ImportJobServiceImpl implements ImportJobService {
                 now);
         return importJobRepository.save(job);
     }
+
+    @Override
+    @Transactional
+    public void markProcessing(UUID importJobId) {
+        importJobRepository.updateStatus(importJobId, ImportJobStatus.PROCESSING, null, null, null);
+    }
+
+    @Override
+    @Transactional
+    public void markCompleted(UUID importJobId) {
+        importJobRepository.updateStatus(importJobId, ImportJobStatus.COMPLETED, null, null, Instant.now());
+    }
+
+    @Override
+    @Transactional
+    public void markRejected(UUID importJobId, String errorCode, String errorMessage) {
+        importJobRepository.updateStatus(importJobId, ImportJobStatus.REJECTED, errorCode, errorMessage, Instant.now());
+    }
+
+    @Override
+    @Transactional
+    public void markFailed(UUID importJobId, String errorCode, String errorMessage) {
+        importJobRepository.updateStatus(importJobId, ImportJobStatus.FAILED, errorCode, errorMessage, Instant.now());
+    }
+
+    @Override
+    @Transactional
+    public void markDuplicate(UUID importJobId) {
+        importJobRepository.updateStatus(
+                importJobId,
+                ImportJobStatus.DUPLICATE,
+                "DUPLICATE_ORDER",
+                "Order already exists",
+                Instant.now());
+    }
 }

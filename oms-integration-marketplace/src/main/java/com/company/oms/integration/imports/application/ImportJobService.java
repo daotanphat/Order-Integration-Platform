@@ -15,4 +15,14 @@ public interface ImportJobService {
             UUID correlationId,
             UUID batchId,
             String rawPayloadJson);
+
+    void markProcessing(UUID importJobId);
+
+    void markCompleted(UUID importJobId);
+
+    void markRejected(UUID importJobId, String errorCode, String errorMessage);
+
+    void markFailed(UUID importJobId, String errorCode, String errorMessage);
+
+    void markDuplicate(UUID importJobId);
 }

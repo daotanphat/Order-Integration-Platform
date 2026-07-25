@@ -36,3 +36,14 @@ spring-boot-devtools.properties
 
 # Test output
 test-output/
+
+# AI agent / GitNexus tooling
+.claude/
+.gitnexus/
+AGENTS.md
+CLAUDE.md
+
+# Markdown docs (keep project README)
+*.md
+!README.md
+docs/superpowers/

@@ -146,12 +146,44 @@ public class IntegrationMessageJpaEntity {
         this.status = status;
     }
 
+    public String getErrorCode() {
+        return errorCode;
+    }
+
+    public void setErrorCode(String errorCode) {
+        this.errorCode = errorCode;
+    }
+
+    public String getErrorMessage() {
+        return errorMessage;
+    }
+
+    public void setErrorMessage(String errorMessage) {
+        this.errorMessage = errorMessage;
+    }
+
+    public Instant getProcessedAt() {
+        return processedAt;
+    }
+
+    public void setProcessedAt(Instant processedAt) {
+        this.processedAt = processedAt;
+    }
+
     public UUID getCorrelationId() {
         return correlationId;
     }
 
     public void setCorrelationId(UUID correlationId) {
         this.correlationId = correlationId;
+    }
+
+    public short getRetryCount() {
+        return retryCount;
+    }
+
+    public void setRetryCount(short retryCount) {
+        this.retryCount = retryCount;
     }
 
     public Instant getCreatedAt() {

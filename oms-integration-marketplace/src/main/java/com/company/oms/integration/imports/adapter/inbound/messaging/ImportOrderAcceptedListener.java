@@ -2,22 +2,20 @@ package com.company.oms.integration.imports.adapter.inbound.messaging;
 
 import java.io.IOException;
 
+import org.slf4j.MDC;
+import org.springframework.amqp.rabbit.annotation.RabbitListener;
+import org.springframework.amqp.support.AmqpHeaders;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.messaging.handler.annotation.Header;
+import org.springframework.stereotype.Component;
+
 import com.company.oms.integration.imports.application.ImportOrderConsumerHandler;
 import com.company.oms.platform.config.RabbitMqConsumerConfig;
 import com.company.oms.platform.messaging.ImportOrderMessageAcknowledgementHandler;
 import com.company.oms.shared.messaging.ImportOrderMessage;
 import com.rabbitmq.client.Channel;
-import org.slf4j.MDC;
-import org.springframework.amqp.rabbit.annotation.RabbitListener;
-import org.springframework.amqp.support.AmqpHeaders;
-import org.springframework.amqp.rabbit.connection.ConnectionFactory;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.messaging.handler.annotation.Header;
-import org.springframework.stereotype.Component;
 
 @Component
-@ConditionalOnBean(ConnectionFactory.class)
 @ConditionalOnProperty(
         prefix = "oms.rabbitmq.consumer.import-accepted",
         name = "enabled",

@@ -3,8 +3,7 @@ package com.company.oms.integration.imports.application;
 import com.company.oms.shared.messaging.ImportOrderMessage;
 
 /**
- * Processes accepted import-order messages from RabbitMQ.
- * Business logic is implemented in a later phase.
+ * Processes accepted import-order messages from RabbitMQ (Zone B).
  */
 public interface ImportOrderConsumerHandler {
 

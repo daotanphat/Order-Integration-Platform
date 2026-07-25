@@ -37,6 +37,23 @@ public class ImportJobRepositoryAdapter implements ImportJobRepository {
         return jpaRepository.findByApiClientIdAndIdempotencyKey(apiClientId, idempotencyKey).map(this::toDomain);
     }
 
+    @Override
+    public void updateStatus(
+            UUID id,
+            ImportJobStatus status,
+            String errorCode,
+            String errorMessage,
+            Instant processedAt) {
+        IntegrationMessageJpaEntity entity = jpaRepository.findById(id)
+                .orElseThrow(() -> new IllegalStateException("Import job not found: " + id));
+        entity.setStatus(status.name());
+        entity.setErrorCode(errorCode);
+        entity.setErrorMessage(errorMessage);
+        entity.setProcessedAt(processedAt);
+        entity.setUpdatedAt(Instant.now());
+        jpaRepository.save(entity);
+    }
+
     private IntegrationMessageJpaEntity toEntity(ImportJob job) {
         IntegrationMessageJpaEntity entity = new IntegrationMessageJpaEntity();
         entity.setId(job.id());
