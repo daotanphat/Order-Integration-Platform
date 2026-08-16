@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -37,17 +38,33 @@ public class ImportOrderCommandMapper {
     }
 
     public OrderValidationRequest toValidationRequest(ImportOrderMessage message, ImportOrderRequestDto request) {
+        return toValidationRequest(message.orderKey(), request);
+    }
+
+    public OrderValidationRequest toValidationRequest(String orderKey, ImportOrderRequestDto request) {
         List<OrderLineValidationRequest> lines = request.lines().stream()
                 .map(line -> new OrderLineValidationRequest(line.skuCode(), line.quantity()))
                 .toList();
         return new OrderValidationRequest(
-                message.orderKey(),
+                orderKey,
                 resolveCustomerId(request),
                 DEFAULT_WAREHOUSE,
                 lines);
     }
 
     public CreateOrderCommand toCreateCommand(ImportOrderMessage message, ImportOrderRequestDto request) {
+        return toCreateCommand(
+                message.orderKey(),
+                message.importId(),
+                message.correlationId(),
+                request);
+    }
+
+    public CreateOrderCommand toCreateCommand(
+            String orderKey,
+            UUID importId,
+            UUID correlationId,
+            ImportOrderRequestDto request) {
         List<CreateOrderLineCommand> lines = new ArrayList<>();
         BigDecimal total = BigDecimal.ZERO;
         int lineNumber = 1;
@@ -67,7 +84,7 @@ public class ImportOrderCommandMapper {
 
         try {
             return new CreateOrderCommand(
-                    message.orderKey(),
+                    orderKey,
                     request.channel().name(),
                     request.marketplaceAccountId(),
                     request.externalOrderId(),
@@ -75,8 +92,8 @@ public class ImportOrderCommandMapper {
                     total.setScale(4, RoundingMode.HALF_UP),
                     objectMapper.writeValueAsString(request.buyer()),
                     objectMapper.writeValueAsString(request.shippingAddress()),
-                    message.importId(),
-                    message.correlationId(),
+                    importId,
+                    correlationId,
                     lines);
         } catch (JsonProcessingException ex) {
             throw new IllegalStateException("Failed to serialize order snapshots", ex);

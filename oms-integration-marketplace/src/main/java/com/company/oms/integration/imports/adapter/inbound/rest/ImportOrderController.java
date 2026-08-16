@@ -16,10 +16,14 @@ import org.springframework.web.bind.annotation.RestController;
 import com.company.oms.integration.imports.api.dto.BatchImportAcceptedResponseDto;
 import com.company.oms.integration.imports.api.dto.BatchImportRequestDto;
 import com.company.oms.integration.imports.api.dto.BatchImportStatusResponseDto;
+import com.company.oms.integration.imports.api.dto.BulkImportAcceptedResponseDto;
+import com.company.oms.integration.imports.api.dto.BulkImportRequestDto;
+import com.company.oms.integration.imports.api.dto.BulkImportStatusResponseDto;
 import com.company.oms.integration.imports.api.dto.ImportAcceptedResponseDto;
 import com.company.oms.integration.imports.api.dto.ImportOrderRequestDto;
 import com.company.oms.integration.imports.api.dto.ImportStatusResponseDto;
 import com.company.oms.integration.imports.application.BatchImportAcceptanceService;
+import com.company.oms.integration.imports.application.BulkImportAcceptanceService;
 import com.company.oms.integration.imports.application.ImportAcceptanceService;
 import com.company.oms.integration.imports.application.ImportStatusQueryService;
 import com.company.oms.integration.imports.application.support.SecurityContextHelper;
@@ -32,14 +36,17 @@ public class ImportOrderController {
 
     private final ImportAcceptanceService importAcceptanceService;
     private final BatchImportAcceptanceService batchImportAcceptanceService;
+    private final BulkImportAcceptanceService bulkImportAcceptanceService;
     private final ImportStatusQueryService importStatusQueryService;
 
     public ImportOrderController(
             ImportAcceptanceService importAcceptanceService,
             BatchImportAcceptanceService batchImportAcceptanceService,
+            BulkImportAcceptanceService bulkImportAcceptanceService,
             ImportStatusQueryService importStatusQueryService) {
         this.importAcceptanceService = importAcceptanceService;
         this.batchImportAcceptanceService = batchImportAcceptanceService;
+        this.bulkImportAcceptanceService = bulkImportAcceptanceService;
         this.importStatusQueryService = importStatusQueryService;
     }
 
@@ -69,6 +76,19 @@ public class ImportOrderController {
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(response);
     }
 
+    @PostMapping("/import/bulk")
+    public ResponseEntity<BulkImportAcceptedResponseDto> importBulk(
+            @Valid @RequestBody BulkImportRequestDto request,
+            @RequestHeader(ImportRequestValidationFilter.IDEMPOTENCY_HEADER) String idempotencyKey,
+            @RequestHeader(value = CorrelationIdFilter.HEADER, required = false) String correlationHeader,
+            jakarta.servlet.http.HttpServletRequest httpRequest) {
+        UUID correlationId = resolveCorrelationId(correlationHeader, httpRequest);
+        var client = SecurityContextHelper.requireApiClient();
+        BulkImportAcceptedResponseDto response = bulkImportAcceptanceService.acceptBulk(
+                request, idempotencyKey, client, correlationId);
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(response);
+    }
+
     @GetMapping("/imports/{importId}")
     public ImportStatusResponseDto getImportStatus(@PathVariable UUID importId) {
         SecurityContextHelper.requireApiClient();
@@ -79,6 +99,12 @@ public class ImportOrderController {
     public BatchImportStatusResponseDto getBatchStatus(@PathVariable UUID batchId) {
         SecurityContextHelper.requireApiClient();
         return importStatusQueryService.getBatchStatus(batchId);
+    }
+
+    @GetMapping("/import/bulk/{jobId}")
+    public BulkImportStatusResponseDto getBulkStatus(@PathVariable UUID jobId) {
+        SecurityContextHelper.requireApiClient();
+        return bulkImportAcceptanceService.getStatus(jobId);
     }
 
     private static UUID resolveCorrelationId(String header, jakarta.servlet.http.HttpServletRequest request) {
