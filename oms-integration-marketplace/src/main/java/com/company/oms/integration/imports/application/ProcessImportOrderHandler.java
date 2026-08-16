@@ -1,7 +1,5 @@
 package com.company.oms.integration.imports.application;
 
-import java.util.List;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Primary;
@@ -11,9 +9,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.company.oms.integration.imports.api.dto.ImportOrderRequestDto;
-import com.company.oms.inventory.api.InventoryReservationPort;
-import com.company.oms.inventory.api.ReserveInventoryCommand;
-import com.company.oms.inventory.api.ReserveInventoryLine;
 import com.company.oms.order.api.CreateOrderCommand;
 import com.company.oms.order.api.OrderCommandPort;
 import com.company.oms.order.api.OrderSummary;
@@ -26,6 +21,11 @@ import com.company.oms.shared.messaging.ImportOrderMessage;
 import com.company.oms.shared.messaging.PermanentImportProcessingException;
 import com.company.oms.shared.messaging.TransientImportProcessingException;
 
+/**
+ * Processes imported marketplace orders: validate, persist order (+ lines), complete import job.
+ * Inventory reservation / confirmation saga is intentionally omitted — channel orders are already
+ * placed on the marketplace; this service aggregates them into OMS.
+ */
 @Component
 @Primary
 public class ProcessImportOrderHandler implements ImportOrderConsumerHandler {
@@ -39,21 +39,18 @@ public class ProcessImportOrderHandler implements ImportOrderConsumerHandler {
     private final ImportOrderCommandMapper mapper;
     private final OrderValidationService orderValidationService;
     private final OrderCommandPort orderCommandPort;
-    private final InventoryReservationPort inventoryReservationPort;
 
     public ProcessImportOrderHandler(
             ProcessedEventRepository processedEventRepository,
             ImportJobService importJobService,
             ImportOrderCommandMapper mapper,
             OrderValidationService orderValidationService,
-            OrderCommandPort orderCommandPort,
-            InventoryReservationPort inventoryReservationPort) {
+            OrderCommandPort orderCommandPort) {
         this.processedEventRepository = processedEventRepository;
         this.importJobService = importJobService;
         this.mapper = mapper;
         this.orderValidationService = orderValidationService;
         this.orderCommandPort = orderCommandPort;
-        this.inventoryReservationPort = inventoryReservationPort;
     }
 
     @Override
@@ -74,7 +71,7 @@ public class ProcessImportOrderHandler implements ImportOrderConsumerHandler {
 
             CreateOrderCommand createCommand = mapper.toCreateCommand(message, request);
             OrderSummary order = createOrderIdempotent(createCommand);
-            runConfirmationSaga(message, order, createCommand);
+            markOrderConfirmedIfNeeded(order);
 
             importJobService.markCompleted(message.importId());
             processedEventRepository.markProcessed(message.messageId(), CONSUMER_NAME);
@@ -105,26 +102,15 @@ public class ProcessImportOrderHandler implements ImportOrderConsumerHandler {
                 .orElseGet(() -> orderCommandPort.createOrder(command));
     }
 
-    private void runConfirmationSaga(
-            ImportOrderMessage message, OrderSummary order, CreateOrderCommand command) {
+    /**
+     * Marketplace orders are already accepted on-channel; mark OMS order CONFIRMED without
+     * holding internal inventory.
+     */
+    private void markOrderConfirmedIfNeeded(OrderSummary order) {
         if ("CONFIRMED".equals(order.status())) {
             return;
         }
-        List<ReserveInventoryLine> lines = command.lines().stream()
-                .map(line -> new ReserveInventoryLine(line.skuCode(), line.quantity()))
-                .toList();
-        try {
-            inventoryReservationPort.reserve(new ReserveInventoryCommand(order.id(), lines));
-            orderCommandPort.confirmOrder(order.id());
-        } catch (RuntimeException ex) {
-            inventoryReservationPort.release(order.id());
-            orderCommandPort.cancelOrder(order.id(), ex.getMessage());
-            importJobService.markRejected(message.importId(), "SAGA_FAILED", ex.getMessage());
-            processedEventRepository.markProcessed(message.messageId(), CONSUMER_NAME);
-            throw new PermanentImportProcessingException(
-                    "Order confirmation saga failed for orderId=" + order.id() + ": " + ex.getMessage(),
-                    ex);
-        }
+        orderCommandPort.confirmOrder(order.id());
     }
 
     private void handleValidationFailure(ImportOrderMessage message, OrderValidationException ex) {
