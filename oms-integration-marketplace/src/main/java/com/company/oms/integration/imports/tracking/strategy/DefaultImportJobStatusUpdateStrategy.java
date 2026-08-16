@@ -14,8 +14,7 @@ import org.springframework.stereotype.Component;
 public class DefaultImportJobStatusUpdateStrategy implements ImportJobStatusUpdateStrategy {
 
     private static final Set<ImportJobTrackingStatus> TERMINAL_STATUSES = EnumSet.of(
-            ImportJobTrackingStatus.SUCCESS,
-            ImportJobTrackingStatus.PARTIAL_SUCCESS);
+            ImportJobTrackingStatus.SUCCESS);
 
     private static final Map<ImportJobTrackingStatus, Set<ImportJobTrackingStatus>> ALLOWED_TRANSITIONS =
             buildAllowedTransitions();
@@ -61,6 +60,9 @@ public class DefaultImportJobStatusUpdateStrategy implements ImportJobStatusUpda
                         ImportJobTrackingStatus.PARTIAL_SUCCESS,
                         ImportJobTrackingStatus.FAILED));
         transitions.put(ImportJobTrackingStatus.FAILED, EnumSet.of(ImportJobTrackingStatus.QUEUED));
+        transitions.put(
+                ImportJobTrackingStatus.PARTIAL_SUCCESS,
+                EnumSet.of(ImportJobTrackingStatus.PROCESSING));
         return transitions;
     }
 }
